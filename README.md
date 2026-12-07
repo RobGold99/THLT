@@ -49,6 +49,7 @@ Copy `.env.example` to `.env` and fill in what you need. Gmail example: `SMTP_HO
 | Path | What it is |
 | --- | --- |
 | `server.js` | Starts the server |
+| `api/index.js`, `vercel.json` | Vercel setup (see Deploying) |
 | `src/app.js` | Express app: security headers, compression, caching, routes, 404 and error pages |
 | `src/config.js` | Settings read from environment variables / `.env` |
 | `src/data/projects.js` | **All project content** (text, images, categories, order, "next project") |
@@ -75,6 +76,25 @@ Copy `.env.example` to `.env` and fill in what you need. Gmail example: `SMTP_HO
   comes from the `renderVals()` function below the markup.
 
 ## Deploying
+
+### Vercel
+
+The project is ready for Vercel: `vercel.json` and `api/index.js` set everything up, whatever the
+project's dashboard settings say (files in `public/` are served from Vercel's CDN; every page runs
+through the Express app as one Vercel Function).
+
+1. Put the **contents** of this folder at the root of your Git repository (`package.json` and `vercel.json`
+   must be at the top level, not inside a sub-folder). Or, if they are in a sub-folder, set
+   *Project Settings → Build and Deployment → Root Directory* to that folder.
+2. Push. Vercel builds and deploys it; no build command is needed.
+3. In *Project Settings → Environment Variables*, add `SITE_URL` (your address) and the `SMTP_*`
+   settings so contact messages are emailed. On Vercel, messages can only be saved to temporary
+   storage, which is cleared regularly, so **set up SMTP there**.
+
+If an older deployment of this project was the static site, the new `vercel.json` overrides its old settings,
+so a normal redeploy is enough.
+
+### Other Node.js hosts
 
 Any host that runs Node.js works: a VPS with PM2 or systemd, Render, Railway, Fly.io, Heroku, cPanel's "Setup Node.js App", or Docker.
 

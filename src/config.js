@@ -11,6 +11,8 @@ const int = (v, d) => (Number.isFinite(parseInt(v, 10)) ? parseInt(v, 10) : d);
 const bool = (v, d) => (v == null || v === '' ? d : /^(1|true|yes|on)$/i.test(String(v)));
 
 const root = path.join(__dirname, '..');
+// Running on Vercel: requests come through a proxy, and only /tmp can be written to.
+const onVercel = !!process.env.VERCEL;
 
 module.exports = {
   root,
@@ -24,12 +26,13 @@ module.exports = {
   // Leave empty to use the address each request arrives on.
   siteUrl: (process.env.SITE_URL || '').replace(/\/+$/, ''),
   // Set when running behind a proxy or load balancer (Nginx, Render, Heroku, Railway...).
-  trustProxy: bool(process.env.TRUST_PROXY, false),
+  trustProxy: bool(process.env.TRUST_PROXY, onVercel),
+  onVercel,
   contact: {
     to: process.env.CONTACT_TO || 'robwrkmail@gmail.com',
     from: process.env.CONTACT_FROM || process.env.SMTP_USER || 'no-reply@tehlet.space',
     // Where messages are saved when SMTP is not configured (and always, as a backup, if SAVE_MESSAGES=true).
-    storeFile: process.env.CONTACT_STORE || path.join(root, 'storage', 'messages.ndjson'),
+    storeFile: process.env.CONTACT_STORE || (onVercel ? '/tmp/tehlet-messages.ndjson' : path.join(root, 'storage', 'messages.ndjson')),
     alwaysSave: bool(process.env.SAVE_MESSAGES, false),
     rateLimit: { windowMs: int(process.env.CONTACT_WINDOW_MS, 10 * 60 * 1000), max: int(process.env.CONTACT_MAX, 5) }
   },
