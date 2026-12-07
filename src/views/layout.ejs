@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %></title>
+<meta name="description" content="<%= description %>">
+<meta name="theme-color" content="<%= site.themeColor %>">
+<% if (canonical) { %><link rel="canonical" href="<%= canonical %>">
+<% } %><meta property="og:type" content="website">
+<meta property="og:site_name" content="<%= site.name %>">
+<meta property="og:title" content="<%= title %>">
+<meta property="og:description" content="<%= description %>">
+<% if (canonical) { %><meta property="og:url" content="<%= canonical %>">
+<% } %><% if (ogImage) { %><meta property="og:image" content="<%= ogImage %>">
+<% } %><meta name="twitter:card" content="summary_large_image">
+<% if (noindex) { %><meta name="robots" content="noindex">
+<% } %><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" href="/assets/fonts/helvena.woff2" as="font" type="font/woff2" crossorigin>
+<% if (stampFont) { %><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baskervville:ital,wght@0,400..700;1,400..700&amp;family=Instrument+Sans:wght@400;500&amp;display=swap">
+<% } else { %><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baskervville:ital,wght@0,400..700;1,400..700&amp;display=swap">
+<% } %><link rel="stylesheet" href="<%= asset('/assets/css/site.css') %>">
+</head>
+<body class="<%= bodyClass %>">
+<div id="dc-mount" hidden></div>
+<noscript><p class="nojs">This site needs JavaScript turned on. You can still reach us at <a href="mailto:<%= site.email %>"><%= site.email %></a>.</p></noscript>
+<script id="ts-data" type="application/json"><%- json %></script>
+<script src="<%= asset('/assets/js/dc-runtime.js') %>"></script>
+<script src="<%= asset('/assets/js/components.js') %>"></script>
+<script src="<%= asset('/assets/js/pages/' + script + '.js') %>"></script>
+</body>
+</html>

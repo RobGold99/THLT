@@ -21,14 +21,23 @@
   DCLogic.prototype.forceUpdate = function () { schedule(); };
   window.DCLogic = DCLogic;
 
+  // Event holes (onClick="{{ fn }}") are renamed before parsing so the browser never sees an inline
+  // handler attribute (they are attached with addEventListener instead; keeps a strict CSP happy).
+  var EVT_ATTR = /(\s)on([A-Za-z]+)=(["'])\{\{/g;
   function define(name, html, cls) {
     var t = document.createElement('template');
-    t.innerHTML = html;
+    t.innerHTML = html.replace(EVT_ATTR, '$1dc-on$2=$3{{');
     REG[name] = { frag: t.content, cls: cls || DCLogic };
   }
 
   // ---------- render: template + values -> virtual nodes ----------
+  // literals in holes: {{ true }}, {{ false }}, {{ null }}, {{ 12 }}, {{ 'text' }}
+  var LITERALS = { 'true': true, 'false': false, 'null': null, 'undefined': undefined };
   function lookup(scope, path) {
+    if (Object.prototype.hasOwnProperty.call(LITERALS, path)) return LITERALS[path];
+    if (/^-?\d+(\.\d+)?$/.test(path)) return Number(path);
+    var q = /^(['"])(.*)\1$/.exec(path);
+    if (q) return q[2];
     var parts = path.split('.'), v = scope[parts[0]];
     for (var i = 1; i < parts.length && v != null; i++) v = v[parts[i]];
     return v;
@@ -94,7 +103,8 @@
       if (raw(scope, node.getAttribute('value') || '')) renderChildren(node, scope, path, gi.ch);
       out.push(gi);
       return;
-    }    if (tag === 'dc-import') {
+    }
+    if (tag === 'dc-import') {
       var props = {}, name = node.getAttribute('name');
       for (var a = 0; a < node.attributes.length; a++) {
         var at = node.attributes[a];
@@ -109,6 +119,7 @@
       var att = node.attributes[b], n = att.name;
       if (n.indexOf('hint-') === 0) continue;
       var val = att.value.indexOf('{{') < 0 ? att.value : raw(scope, att.value);
+      if (n.indexOf('dc-on') === 0) { if (typeof val === 'function') v.ev[n.slice(5).toLowerCase()] = val; continue; }
       if (n.length > 2 && n.slice(0, 2) === 'on' && typeof val === 'function') { v.ev[n.slice(2).toLowerCase()] = val; continue; }
       if (val == null || (val === false && n.indexOf('aria-') !== 0)) continue;
       v.attrs[n] = String(val);

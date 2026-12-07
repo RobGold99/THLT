@@ -64,8 +64,8 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}button,input,select,t
 .m-work{height:620px!important}.work-box{height:auto;aspect-ratio:1/1}.m-work-in{padding:40px 20px!important}.m-big{font-size:140px!important;margin-top:-70px!important}
 .m-proc{grid-template-columns:44px 1fr!important;gap:12px!important}.m-proc-body{margin:0 0 24px 56px!important}
 .card{position:relative!important;top:auto!important}.m-card-in{padding:24px!important}.m-card-img{min-height:260px!important}
-.m-cta{height:520px!important}.m-cta-h{flex-direction:column!important;align-items:center!important;justify-content:space-between!important;height:100%!important;font-size:48px!important}
-.m-foot{padding:64px 20px 0!important}.m-giant{font-size:16vw!important}
+.m-cta{height:520px!important}.m-cta-h{flex-direction:column!important;align-items:center!important;justify-content:space-between!important;height:100%!important;font-size:min(48px,12.5vw)!important}
+.m-foot{padding:64px 20px 0!important}.m-giant{font-size:16vw!important}.m-mail{font-size:min(28px,7.5vw)!important}
 .m-nav{padding:14px 20px!important}
 }
 .pt-host{position:relative}.pt-host canvas{position:absolute;left:0;top:0;pointer-events:none}.pt-on [data-ptext]{opacity:0}
@@ -74,3 +74,28 @@ a{color:inherit;text-decoration:none}a:hover{color:inherit}button,input,select,t
 .c-row{display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:72px;border-top:1px solid #DADADA;transition:padding .5s cubic-bezier(.16,1,.3,1)}.c-row:hover{padding-left:12px}.c-row svg{transition:transform .5s cubic-bezier(.16,1,.3,1)}.c-row:hover svg{transform:rotate(45deg)}
 .val{transition:background .5s,color .5s}.val:hover{background:#fff;color:#0A0A0A}
 @media (max-width:760px){.hide-sm{display:none!important}.c0,.c1,.c2,.c3{transform:none}}.wd{display:inline-block;white-space:nowrap}.split .d1{transition-delay:0.035s}.split .d2{transition-delay:0.07s}.split .d3{transition-delay:0.105s}.split .d4{transition-delay:0.14s}.split .d5{transition-delay:0.175s}.split .d6{transition-delay:0.21s}.split .d7{transition-delay:0.245s}.split .d8{transition-delay:0.28s}.split .d9{transition-delay:0.315s}.split .d10{transition-delay:0.35s}.split .d11{transition-delay:0.385s}.split .d12{transition-delay:0.42s}.split .d13{transition-delay:0.455s}.split .d14{transition-delay:0.49s}.split .d15{transition-delay:0.525s}.split .d16{transition-delay:0.56s}.split .d17{transition-delay:0.595s}.split .d18{transition-delay:0.63s}.split .d19{transition-delay:0.665s}.split .d20{transition-delay:0.7s}.split .d21{transition-delay:0.735s}.split .d22{transition-delay:0.77s}.split .d23{transition-delay:0.805s}.split .d24{transition-delay:0.84s}.split .d25{transition-delay:0.875s}.split .d26{transition-delay:0.91s}.split .d27{transition-delay:0.945s}.split .d28{transition-delay:0.98s}.split .d29{transition-delay:1.015s}.split .d30{transition-delay:1.05s}.split .d31{transition-delay:1.085s}.split .d32{transition-delay:1.12s}.split .d33{transition-delay:1.155s}.split .d34{transition-delay:1.19s}.split .d35{transition-delay:1.225s}.split .d36{transition-delay:1.26s}.split .d37{transition-delay:1.295s}.split .d38{transition-delay:1.33s}.split .d39{transition-delay:1.365s}.split .d40{transition-delay:1.4s}.split .d41{transition-delay:1.435s}.split .d42{transition-delay:1.47s}.split .d43{transition-delay:1.505s}.split .d44{transition-delay:1.54s}.split .d45{transition-delay:1.575s}.split .d46{transition-delay:1.61s}.split .d47{transition-delay:1.645s}.split .d48{transition-delay:1.68s}.split .d49{transition-delay:1.715s}.split .d50{transition-delay:1.75s}.split .d51{transition-delay:1.785s}.split .d52{transition-delay:1.82s}.split .d53{transition-delay:1.855s}.split .d54{transition-delay:1.89s}.split .d55{transition-delay:1.925s}.split .d56{transition-delay:1.96s}.split .d57{transition-delay:1.995s}.split .d58{transition-delay:2.03s}.split .d59{transition-delay:2.065s}.split .d60{transition-delay:2.1s}
+
+/* ---- Home hero (was inline in index.html) ---- */
+.is-live .hero-h1{opacity:0;filter:blur(18px);transform:scale(1.06)}.hero-h1{transition:opacity 1.4s ease .5s,filter 1.6s ease .5s,transform 2s cubic-bezier(.16,1,.3,1) .5s}.is-live.is-loaded .hero-h1{opacity:1;filter:blur(0);transform:none}
+.is-live .hero-fade{opacity:0;transform:translateY(28px)}.hero-fade{transition:opacity 1s ease 1.05s,transform 1.2s cubic-bezier(.16,1,.3,1) 1.05s}.is-live.is-loaded .hero-fade{opacity:1;transform:none}
+
+/* ---- Page themes and no-JavaScript notice ---- */
+body.theme-light{background:#fff}
+.nojs{margin:0;padding:24px;font-family:system-ui,sans-serif;background:#0A0A0A;color:#fff}.nojs a{color:#fff;text-decoration:underline}
+
+/* ---- Contact form states ---- */
+.hp{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
+.field-err{font-style:normal;font-size:13px;line-height:1.4;color:#B3261E}.field-err:empty{display:none}
+.field [aria-invalid="true"]{border-color:#B3261E;background:#fff}
+.form-status{margin:0;font-size:15px;line-height:1.5;color:#3A3A3A}.form-status:empty{display:none}
+.form-status.is-sent{padding:14px 16px;background:#EAF3EC;color:#1E5631}.form-status.is-error{padding:14px 16px;background:#FBEAEA;color:#8C1D18}.form-status.is-mail{padding:14px 16px;background:#F2F2F0}
+.btn[disabled]{opacity:.6;cursor:progress}
+:focus-visible{outline:2px solid #2438C8;outline-offset:3px}
+
+/* ---- Responsive fixes ---- */
+/* Tablets and small laptops: the hero's bottom blocks wrap onto two rows, so the title moves up to keep clear of them */
+@media (min-width:761px) and (max-width:1100px){.m-hero-title{align-items:flex-start!important;padding-top:190px!important}}
+/* Stacked service cards: sticky only when a whole card fits on screen (not on narrow screens or short ones such as landscape phones) */
+@media (max-width:880px),(max-height:720px){.card{position:relative!important;top:auto!important}}
+/* Browsers without overflow-x:clip (older Safari): stop sideways scrolling without breaking sticky elements */
+@supports not (overflow-x:clip){html{overflow-x:hidden}}
