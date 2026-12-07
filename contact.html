@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tehlet Space — Contact</title>
+<meta name="description" content="Tehlet Space is a creative studio in Addis Ababa, Ethiopia: brand identity, packaging, social campaigns and digital experiences.">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baskervville:ital,wght@0,400..700;1,400..700&amp;display=swap">
+<link rel="stylesheet" href="assets/css/site.css">
+<style>
+@font-face{font-family:Helvena;src:url(assets/fonts/helvena.woff2) format('woff2');font-weight:100 900;font-display:swap}
+body{margin:0}
+
+</style>
+</head>
+<body>
+<div id="dc-mount" hidden></div>
+<noscript><p style="font-family:sans-serif;color:#fff;padding:24px">This site needs JavaScript turned on.</p></noscript>
+<script src="assets/js/dc-runtime.js"></script>
+<script src="assets/js/components.js"></script>
+<script>
+DC.define("Page_Contact", "<div class=\"ts-root\" style=\"background: #0A0A0A\">\n  <dc-import name=\"Fx\" hint-size=\"0px,0px\"></dc-import>\n\n  <section class=\"m-hero-sub\" style=\"position: relative; height: 720px; overflow: hidden; background: #000\">\n    <img src=\"assets/img/1bf77fc262103a09971930cfb5255bc1.webp\" alt=\"Blue Oven poster leaning on a shelf beside plants\" data-fx=\"y\" data-s=\"180\" style=\"position: absolute; inset: -90px 0; width: 100%; height: calc(100% + 180px); object-fit: cover; filter: grayscale(1) brightness(0.55)\">\n    <div aria-hidden=\"true\" style=\"position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.35), rgba(0,0,0,0) 40%, rgba(0,0,0,0.7))\"></div>\n    <dc-import name=\"Nav\" current=\"contact\" hint-size=\"100%,88px\"></dc-import>\n    <div class=\"m-inset\" style=\"position: absolute; left: 40px; right: 40px; bottom: 48px; display: flex; flex-direction: column; gap: 20px\">\n      <h1 class=\"serif split\" data-reveal=\"split\" style=\"margin: 0; font-size: clamp(64px, 9vw, 136px); font-weight: 600; line-height: 0.95; letter-spacing: -0.04em; color: #fff\"><sc-for list=\"{{ title }}\" as=\"wd\"><span class=\"wd\"><sc-for list=\"{{ wd.chars }}\" as=\"c\"><span class=\"ch {{ c.d }}\">{{ c.c }}</span></sc-for></span><span>{{ wd.sp }}</span></sc-for></h1>\n      <p data-reveal=\"1\" style=\"margin: 0; max-width: 600px; font-size: 18px; line-height: 1.5; color: rgba(255,255,255,0.86)\">Have a brand, a product or an idea that needs a foundation? Tell us where you are and where you want to go.</p>\n    </div>\n  </section>\n\n  <section class=\"m-sec\" style=\"background: #fff; color: #0A0A0A; padding: 120px 40px 140px\">\n    <div style=\"max-width: 1360px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 64px\">\n      <form action=\"mailto:robwrkmail@gmail.com\" method=\"post\" enctype=\"text/plain\" data-reveal=\"1\" style=\"flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 22px\">\n        <h2 style=\"margin: 0 0 12px; font-size: clamp(36px, 4vw, 56px); font-weight: 600; letter-spacing: -0.05em; line-height: 1\">Tell us about your project.</h2>\n        <div style=\"display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 22px\">\n          <label class=\"field\"><span>Name</span><input type=\"text\" name=\"name\" autocomplete=\"name\" placeholder=\"Your name\"></label>\n          <label class=\"field\"><span>Email</span><input type=\"email\" name=\"email\" autocomplete=\"email\" placeholder=\"you@company.com\"></label>\n        </div>\n        <div style=\"display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 22px\">\n          <label class=\"field\"><span>Company (optional)</span><input type=\"text\" name=\"company\" autocomplete=\"organization\" placeholder=\"Business name\"></label>\n          <label class=\"field\"><span>Project type</span>\n            <select name=\"project\">\n              <option>Brand Identity</option>\n              <option>Package Design</option>\n              <option>Social &amp; Campaigns</option>\n              <option>Digital Experience</option>\n              <option>Not sure yet</option>\n            </select>\n          </label>\n        </div>\n        <label class=\"field\"><span>Message</span><textarea name=\"message\" rows=\"6\" placeholder=\"What does your business stand for, and what do you need?\" style=\"resize: vertical\"></textarea></label>\n        <button type=\"submit\" class=\"btn dark\" style=\"width: 100%; min-height: 54px\">Send message</button>\n      </form>\n\n      <div data-reveal=\"1\" style=\"flex: 1 1 320px; max-width: 460px; display: flex; flex-direction: column; gap: 28px\">\n        <div style=\"display: flex; flex-direction: column; gap: 10px\">\n          <span class=\"cap\" style=\"color: #6B6B6B\">Prefer a direct line?</span>\n          <p style=\"margin: 0; font-size: 17px; line-height: 1.55; color: #3A3A3A\">Reach TEHLET wherever suits you. We read every message and reply personally.</p>\n        </div>\n        <div>\n          <sc-for list=\"{{ rows }}\" as=\"r\" hint-placeholder-count=\"4\">\n            <a href=\"{{ r.href }}\" target=\"{{ r.target }}\" rel=\"noopener\" class=\"c-row\">\n              <span style=\"display: flex; flex-direction: column; gap: 4px\"><span class=\"cap\" style=\"color: #6B6B6B\">{{ r.label }}</span><span style=\"font-size: 20px; font-weight: 600; letter-spacing: -0.03em\">{{ r.value }}</span></span>\n              <svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" aria-hidden=\"true\"><path d=\"M7 17L17 7M8 7h9v9\"></path></svg>\n            </a>\n          </sc-for>\n          <div class=\"faq-line\"></div>\n        </div>\n      </div>\n    </div>\n  </section>\n\n  <dc-import name=\"Footer\" cta=\"{{ false }}\" hint-size=\"100%,760px\"></dc-import>\n</div>", (function () {
+class Component extends DCLogic {
+  renderVals() {
+    const splitW = (t) => { let k = 0; return t.split(' ').map((w, wi, arr) => ({ chars: w.split('').map((ch) => ({ c: ch, d: 'd' + Math.min(60, ++k) })), sp: wi < arr.length - 1 ? ' ' : '' })); };
+    const rows = [
+      ['E-Mail', 'robwrkmail@gmail.com', 'mailto:robwrkmail@gmail.com', '_self'],
+      ['Let’s talk', 'tehlet.carrd.co', 'https://tehlet.carrd.co/', '_blank'],
+      ['Instagram', '@tehlet.design', 'https://www.instagram.com/tehlet.design/', '_blank'],
+      ['LinkedIn', 'TEHLET', 'https://www.linkedin.com/company/tehlet/', '_blank']
+    ].map(([label, value, href, target]) => ({ label, value, href, target }));
+    return { title: splitW('Get in touch'), rows };
+  }
+}
+return Component;
+})());
+DC.mount("Page_Contact");
+</script>
+</body>
+</html>
