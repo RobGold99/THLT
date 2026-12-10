@@ -6,27 +6,66 @@ window.TS = (function () {
 })();
 TS.site = TS.site || { nav: [], links: {}, email: '', projectTypes: [] };
 TS.projects = TS.projects || [];
+TS.services = TS.services || [];
+TS.content = TS.content || {};
 TS.page = TS.page || {};
+// one content block (home.hero, footer ...) as edited in the dashboard
+TS.c = function (key) { return TS.content[key] || {}; };
+// image fields: { src, srcset, pos, alt }
+TS.img = function (im, alt) {
+  if (window.TSShape) return TSShape.image(im, alt);
+  im = im || {};
+  return { src: im.src || '', sm: im.sm || im.src || '', srcset: '', pos: im.pos || '50% 50%', alt: alt || im.alt || '' };
+};
+TS.splitW = function (t) { var k = 0; return String(t || '').split(' ').map(function (w, wi, arr) { return { chars: w.split('').map(function (ch) { return { c: ch, d: 'd' + Math.min(60, ++k) }; }), sp: wi < arr.length - 1 ? ' ' : '' }; }); };
+
+// ---------- Live preview inside the dashboard (/admin) ----------
+// The dashboard opens pages with ?preview=1 in a frame and pushes unsaved content here.
+TS.preview = (function () { try { return window.parent !== window && /[?&]preview=1(&|$)/.test(location.search); } catch (e) { return false; } })();
+if (TS.preview) {
+  window.TSPreview = {
+    apply: function (data) {
+      ['site', 'content', 'projects', 'services', 'categories'].forEach(function (k) { if (data[k]) TS[k] = data[k]; });
+      // a project page shows whichever project the dashboard is editing (drafts included)
+      if (data.project && TS.page.project) { TS.page.project = data.project; TS.page.slug = data.project.slug; }
+      if (data.customPage && TS.page.custom) TS.page.custom = data.customPage;
+      DC.refresh();
+      // re-measure headings drawn as particles
+      clearTimeout(window.TSPreview.t);
+      window.TSPreview.t = setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 60);
+    }
+  };
+  // links inside the preview stay in preview mode
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]');
+    if (!a) return;
+    var url;
+    try { url = new URL(a.href, location.href); } catch (err) { return; }
+    if (url.origin !== location.origin || /^#/.test(a.getAttribute('href'))) { if (url.origin !== location.origin) e.preventDefault(); return; }
+    e.preventDefault();
+    e.stopPropagation();
+    url.searchParams.set('preview', '1');
+    location.href = url.pathname + url.search;
+  }, true);
+  window.addEventListener('DOMContentLoaded', function () { try { window.parent.postMessage({ tsPreview: 'ready', path: location.pathname }, location.origin); } catch (e) {} });
+}
 
 DC.define("Fx",`<div style="position: absolute; left: 0; top: 0; width: 0; height: 0; font-family: Helvena, Inter, sans-serif; color: #fff">
   <div class="curtain" aria-hidden="true">
     <div class="ld-mark">
       <div class="ld-row">
         <span class="ld-half ld-l"><svg viewBox="0 0 126.97 176.89" preserveAspectRatio="xMaxYMid meet" fill="#fff"><polygon points="53.41 167.21 64.21 176.89 118.18 128.47 107.38 118.79 64.21 157.52 21.62 119.3 10.82 128.99 53.41 167.2"></polygon><polygon points="64.21 19.38 107.38 58.11 118.18 48.42 64.21 0 53.41 9.69 10.82 47.9 21.62 57.59 64.21 19.38"></polygon><path d="M253.93,57.59l-10.8-9.69L189.72,0l-53.95,48.42,10.78,9.69,43.18-38.74,42.6,38.22-23.6,21.17-17.87-16.03l-10.8-9.67c-9.55,8.57-19.11,17.14-28.66,25.71-8.14-7.31-16.29-14.61-24.43-21.92-3.6,3.23-7.19,6.45-10.79,9.68-4.55,4.08-9.1,8.16-13.65,12.24-9.56-8.57-19.12-17.14-28.68-25.71l-10.78,9.67-17.88,16.03L10.8,47.9,0,57.59l34.4,30.85L0,119.29l10.8,9.69,34.39-30.86,17.88,16.04,10.78,9.67c9.56-8.57,19.11-17.14,28.67-25.72,8.15,7.31,16.29,14.62,24.44,21.93,3.6-3.23,7.2-6.46,10.8-9.69,4.54-4.08,9.09-8.16,13.64-12.24,9.55,8.57,19.11,17.14,28.66,25.71l10.8-9.67,17.88-16.04,34.39,30.86,10.8-9.69-34.4-30.85,34.4-30.85ZM73.88,104.48l-17.88-16.04,17.87-16.04c5.96,5.35,11.92,10.7,17.88,16.04-5.96,5.35-11.91,10.69-17.87,16.04ZM126.97,100.68c-4.55-4.08-9.1-8.16-13.64-12.24,4.55-4.08,9.1-8.16,13.64-12.24,4.55,4.08,9.09,8.16,13.64,12.24-4.55,4.08-9.09,8.16-13.64,12.24ZM180.06,104.48c-5.96-5.34-11.91-10.69-17.87-16.03,5.96-5.35,11.92-10.69,17.87-16.04l17.87,16.03-17.88,16.03Z"></path><polygon points="189.73 157.53 146.55 118.79 135.77 128.47 189.72 176.89 243.13 128.99 232.33 119.3 189.73 157.53"></polygon></svg></span>
-        <span class="ld-tile"><i style="background-image: url(/assets/img/d73102107143f5ac37b0feaf37d4ca0e.webp)"></i></span>
-        <span class="ld-tile"><i style="background-image: url(/assets/img/669c484dab0d1060eb82d3afa74d1d83.webp)"></i></span>
-        <span class="ld-tile"><i style="background-image: url(/assets/img/b2323f75c78e9ccae3afeae2e5aba8e0.webp)"></i></span>
-        <span class="ld-tile"><i style="background-image: url(/assets/img/0341ecaeac6f6d6638e782ebc125c531.webp)"></i></span>
+        <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="4"><span class="ld-tile"><i style="background-image: url({{ t.src }}); background-position: {{ t.pos }}"></i></span></sc-for>
         <span class="ld-half ld-r"><svg viewBox="126.96 0 126.97 176.89" preserveAspectRatio="xMinYMid meet" fill="#fff"><polygon points="53.41 167.21 64.21 176.89 118.18 128.47 107.38 118.79 64.21 157.52 21.62 119.3 10.82 128.99 53.41 167.2"></polygon><polygon points="64.21 19.38 107.38 58.11 118.18 48.42 64.21 0 53.41 9.69 10.82 47.9 21.62 57.59 64.21 19.38"></polygon><path d="M253.93,57.59l-10.8-9.69L189.72,0l-53.95,48.42,10.78,9.69,43.18-38.74,42.6,38.22-23.6,21.17-17.87-16.03l-10.8-9.67c-9.55,8.57-19.11,17.14-28.66,25.71-8.14-7.31-16.29-14.61-24.43-21.92-3.6,3.23-7.19,6.45-10.79,9.68-4.55,4.08-9.1,8.16-13.65,12.24-9.56-8.57-19.12-17.14-28.68-25.71l-10.78,9.67-17.88,16.03L10.8,47.9,0,57.59l34.4,30.85L0,119.29l10.8,9.69,34.39-30.86,17.88,16.04,10.78,9.67c9.56-8.57,19.11-17.14,28.67-25.72,8.15,7.31,16.29,14.62,24.44,21.93,3.6-3.23,7.2-6.46,10.8-9.69,4.54-4.08,9.09-8.16,13.64-12.24,9.55,8.57,19.11,17.14,28.66,25.71l10.8-9.67,17.88-16.04,34.39,30.86,10.8-9.69-34.4-30.85,34.4-30.85ZM73.88,104.48l-17.88-16.04,17.87-16.04c5.96,5.35,11.92,10.7,17.88,16.04-5.96,5.35-11.91,10.69-17.87,16.04ZM126.97,100.68c-4.55-4.08-9.1-8.16-13.64-12.24,4.55-4.08,9.1-8.16,13.64-12.24,4.55,4.08,9.09,8.16,13.64,12.24-4.55,4.08-9.09,8.16-13.64,12.24ZM180.06,104.48c-5.96-5.34-11.91-10.69-17.87-16.03,5.96-5.35,11.92-10.69,17.87-16.04l17.87,16.03-17.88,16.03Z"></path><polygon points="189.73 157.53 146.55 118.79 135.77 128.47 189.72 176.89 243.13 128.99 232.33 119.3 189.73 157.53"></polygon></svg></span>
       </div>
       <p class="ld-count"><span class="ld-num">0</span>%</p>
       <p class="ld-msg" aria-live="polite"></p>
     </div>
-    <button type="button" class="ld-skip">Skip intro</button>
+    <button type="button" class="ld-skip">{{ ui.skipIntro }}</button>
   </div>
 
   <div class="ts-cursor" aria-hidden="true"><i></i></div>
-  <div class="ts-view" aria-hidden="true"><em>View More</em></div>
+  <div class="ts-view" aria-hidden="true"><em>{{ ui.viewMore }}</em></div>
 
   <sc-if value="{{ menuOpen }}" hint-placeholder-val="{{ false }}">
     <nav class="menu-panel" aria-label="Menu" style="position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 90; width: 260px; padding: 30px 20px 22px; background: rgba(38,38,38,0.74); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); display: flex; flex-direction: column; align-items: center; gap: 4px">
@@ -34,8 +73,8 @@ DC.define("Fx",`<div style="position: absolute; left: 0; top: 0; width: 0; heigh
         <a href="{{ n.href }}" style="font-size: 32px; font-weight: 500; letter-spacing: -0.04em; color: #fff; padding: 2px 0"><span class="roll"><sc-for list="{{ n.letters }}" as="l"><span class="l" data-ch="{{ l }}">{{ l }}</span></sc-for></span></a>
       </sc-for>
       <div style="display: flex; gap: 14px; margin-top: 18px">
-        <a href="{{ instagram }}" target="_blank" rel="noopener" class="cap" style="color: rgba(255,255,255,0.7); min-height: 32px; display: flex; align-items: center">Instagram</a>
-        <a href="{{ linkedin }}" target="_blank" rel="noopener" class="cap" style="color: rgba(255,255,255,0.7); min-height: 32px; display: flex; align-items: center">LinkedIn</a>
+        <a href="{{ instagram }}" target="_blank" rel="noopener" class="cap" style="color: rgba(255,255,255,0.7); min-height: 32px; display: flex; align-items: center">{{ ui.labelInstagram }}</a>
+        <a href="{{ linkedin }}" target="_blank" rel="noopener" class="cap" style="color: rgba(255,255,255,0.7); min-height: 32px; display: flex; align-items: center">{{ ui.labelLinkedIn }}</a>
       </div>
     </nav>
   </sc-if>
@@ -57,7 +96,7 @@ class Component extends DCLogic {
     // the loader plays on the first load of any page, and every time Home loads; in-site moves to other pages skip it
     let navPeek = false;
     try { navPeek = Date.now() - (+sessionStorage.getItem('ts-nav') || 0) < 2500; } catch (e) {}
-    const introPage = root.hasAttribute('data-intro') || !navPeek;
+    const introPage = !TS.preview && (root.hasAttribute('data-intro') || !navPeek);
     if (introPage) {
       root.classList.add('has-intro');
       if (!document.getElementById('ts-intro-any')) {
@@ -396,7 +435,7 @@ class Component extends DCLogic {
       const vh = window.innerHeight || 800;
       Array.prototype.forEach.call(document.images, (im) => { if (cur.contains(im)) return; const r = im.getBoundingClientRect(); if (r.top < vh * 1.5 && r.bottom > -10) track(imgDone(im)); });
     }, 60);
-    const lines = ['Sketching the grid', 'Mixing the ink', 'Setting the type', 'Framing the work', 'Measuring twice', 'Polishing the pixels', 'Taking the scenic route', 'Almost there'];
+    const lines = (TS.c('ui').loaderLines || []).filter(Boolean).length ? TS.c('ui').loaderLines.filter(Boolean) : ['Almost there'];
     let li = 0, sh = 0;
     const say = () => { msg.classList.remove('on'); this.ldT1 = setTimeout(() => { msg.textContent = lines[li++ % lines.length]; msg.classList.add('on'); }, 260); };
     const shuffle = () => {
@@ -461,8 +500,10 @@ class Component extends DCLogic {
     const split = (t) => t.split('');
     const nav = TS.site.nav.map((n) => ({ href: n.href, letters: split(n.label) }));
     const open = this.state.menuOpen;
+    // loader tiles: the first four project covers
+    const tiles = TS.projects.slice(0, 4).map((p) => ({ src: p.sm || p.img, pos: p.pos || '50% 50%' }));
     return {
-      nav, instagram: TS.site.links.instagram, linkedin: TS.site.links.linkedin, menuOpen: open, menuLabel: open ? 'Close menu' : 'Open menu',
+      nav, tiles, ui: TS.c('ui'), instagram: TS.site.links.instagram, linkedin: TS.site.links.linkedin, menuOpen: open, menuLabel: open ? 'Close menu' : 'Open menu',
       toggleMenu: () => this.setState((s) => ({ menuOpen: !s.menuOpen })),
       bar1: open ? 'translateY(6.5px) rotate(45deg)' : 'none',
       bar2: open ? '0' : '1',
@@ -490,7 +531,7 @@ class Component extends DCLogic {
     const split = (t) => t.split('');
     const nav = TS.site.nav.map(({ key: k, label: l, href: h }) => [k, l, h])
       .map(([k, l, h]) => ({ href: h, letters: split(l.toUpperCase()), current: k === current ? 'page' : undefined, op: k === current ? '1' : '0.78' }));
-    return { nav, talk: split("LET'S TALK"), cta: split('CONTACT US'), fg: (this.props.theme ?? 'light') === 'dark' ? '#0A0A0A' : '#FFFFFF' };
+    return { nav, talk: split("LET'S TALK"), cta: split(String(TS.site.navCta || 'Contact us').toUpperCase()), fg: (this.props.theme ?? 'light') === 'dark' ? '#0A0A0A' : '#FFFFFF' };
   }
 }
 return Component;
@@ -498,16 +539,16 @@ return Component;
 DC.define("Footer", `<div style="font-family: Helvena, Inter, sans-serif">
   <sc-if value="{{ cta }}" hint-placeholder-val="{{ true }}">
     <section class="m-px" style="position: relative; background: #0A0A0A; color: #fff; padding: 64px 40px 110px; overflow: hidden">
-      <div style="display: flex; justify-content: space-between; gap: 24px"><span class="cap">TEHLET — Design Space</span><span class="cap hide-sm">Branding &amp; Packaging</span></div>
+      <div style="display: flex; justify-content: space-between; gap: 24px"><span class="cap">{{ f.ctaTopLeft }}</span><span class="cap hide-sm">{{ f.ctaTopRight }}</span></div>
       <div class="m-cta" style="position: relative; height: 640px; display: flex; align-items: center; justify-content: center; margin-top: 40px">
-        <div data-fx="y" data-s="90" style="position: absolute; width: 380px; max-width: 70%; aspect-ratio: 4 / 5; overflow: hidden"><img src="/assets/img/56f18b491ed6ae40805a3f19ef945dce.webp" alt="Queens Closet campaign portrait" style="width: 100%; height: 100%; object-fit: cover"></div>
+        <div data-fx="y" data-s="90" style="position: absolute; width: 380px; max-width: 70%; aspect-ratio: 4 / 5; overflow: hidden"><img src="{{ ctaImg.src }}" srcset="{{ ctaImg.srcset }}" sizes="380px" alt="{{ ctaImg.alt }}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; object-position: {{ ctaImg.pos }}"></div>
         <h2 class="serif m-cta-h" style="position: relative; margin: 0; width: 100%; display: flex; justify-content: space-between; gap: 4vw; font-size: clamp(48px, 8vw, 140px); font-weight: 500; line-height: 1; letter-spacing: -0.045em; white-space: nowrap; pointer-events: none">
-          <span data-fx="splitL" data-s="280" style="display: inline-block">Thoughtful Design</span>
-          <span data-fx="splitR" data-s="280" style="display: inline-block">Starts Here</span>
+          <span data-fx="splitL" data-s="280" style="display: inline-block">{{ f.ctaLeft }}</span>
+          <span data-fx="splitR" data-s="280" style="display: inline-block">{{ f.ctaRight }}</span>
         </h2>
       </div>
       <div style="display: flex; justify-content: center; margin-top: 24px"><a href="{{ talk }}" target="_blank" rel="noopener" class="btn" style="color: #fff"><span class="roll"><sc-for list="{{ startLetters }}" as="l"><span class="l" data-ch="{{ l }}">{{ l }}</span></sc-for></span></a></div>
-      <div style="display: flex; justify-content: space-between; gap: 24px; margin-top: 64px"><span class="cap">Brand · Packaging · Social · Digital</span><span class="cap hide-sm">Based in Addis Ababa, Ethiopia</span></div>
+      <div style="display: flex; justify-content: space-between; gap: 24px; margin-top: 64px"><span class="cap">{{ f.ctaBottomLeft }}</span><span class="cap hide-sm">{{ f.ctaBottomRight }}</span></div>
     </section>
   </sc-if>
 
@@ -515,27 +556,27 @@ DC.define("Footer", `<div style="font-family: Helvena, Inter, sans-serif">
     <div style="max-width: 1360px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 56px">
       <div style="flex: 1 1 360px; max-width: 480px; display: flex; flex-direction: column; gap: 28px">
         <svg viewBox="0 0 253.93 176.89" width="64" height="45" fill="#0A0A0A" role="img" aria-label="Tehlet logomark"><polygon points="53.41 167.21 64.21 176.89 118.18 128.47 107.38 118.79 64.21 157.52 21.62 119.3 10.82 128.99 53.41 167.2"></polygon><polygon points="64.21 19.38 107.38 58.11 118.18 48.42 64.21 0 53.41 9.69 10.82 47.9 21.62 57.59 64.21 19.38"></polygon><path d="M253.93,57.59l-10.8-9.69L189.72,0l-53.95,48.42,10.78,9.69,43.18-38.74,42.6,38.22-23.6,21.17-17.87-16.03l-10.8-9.67c-9.55,8.57-19.11,17.14-28.66,25.71-8.14-7.31-16.29-14.61-24.43-21.92-3.6,3.23-7.19,6.45-10.79,9.68-4.55,4.08-9.1,8.16-13.65,12.24-9.56-8.57-19.12-17.14-28.68-25.71l-10.78,9.67-17.88,16.03L10.8,47.9,0,57.59l34.4,30.85L0,119.29l10.8,9.69,34.39-30.86,17.88,16.04,10.78,9.67c9.56-8.57,19.11-17.14,28.67-25.72,8.15,7.31,16.29,14.62,24.44,21.93,3.6-3.23,7.2-6.46,10.8-9.69,4.54-4.08,9.09-8.16,13.64-12.24,9.55,8.57,19.11,17.14,28.66,25.71l10.8-9.67,17.88-16.04,34.39,30.86,10.8-9.69-34.4-30.85,34.4-30.85ZM73.88,104.48l-17.88-16.04,17.87-16.04c5.96,5.35,11.92,10.7,17.88,16.04-5.96,5.35-11.91,10.69-17.87,16.04ZM126.97,100.68c-4.55-4.08-9.1-8.16-13.64-12.24,4.55-4.08,9.1-8.16,13.64-12.24,4.55,4.08,9.09,8.16,13.64,12.24-4.55,4.08-9.09,8.16-13.64,12.24ZM180.06,104.48c-5.96-5.34-11.91-10.69-17.87-16.03,5.96-5.35,11.92-10.69,17.87-16.04l17.87,16.03-17.88,16.03Z"></path><polygon points="189.73 157.53 146.55 118.79 135.77 128.47 189.72 176.89 243.13 128.99 232.33 119.3 189.73 157.53"></polygon></svg>
-        <p style="margin: 0; font-size: 24px; font-weight: 500; line-height: 1.3; letter-spacing: -0.03em">A creative space where thoughtful design blends with tech to create experiences that feel as good as they function.</p>
-        <a href="{{ talk }}" target="_blank" rel="noopener" class="btn dark" style="align-self: flex-start">Let's talk</a>
+        <p style="margin: 0; font-size: 24px; font-weight: 500; line-height: 1.3; letter-spacing: -0.03em">{{ f.about }}</p>
+        <a href="{{ talk }}" target="_blank" rel="noopener" class="btn dark" style="align-self: flex-start">{{ f.aboutButton }}</a>
       </div>
       <div style="display: flex; gap: 72px; flex-wrap: wrap">
         <nav aria-label="Footer" style="display: flex; flex-direction: column; gap: 8px">
-          <span class="cap" style="color: #6B6B6B; margin-bottom: 8px">Navigate</span>
+          <span class="cap" style="color: #6B6B6B; margin-bottom: 8px">{{ ui.footerNavigate }}</span>
           <sc-for list="{{ nav }}" as="n" hint-placeholder-count="4"><a href="{{ n.href }}" style="font-size: 20px; font-weight: 500"><span class="roll"><sc-for list="{{ n.letters }}" as="l"><span class="l" data-ch="{{ l }}">{{ l }}</span></sc-for></span></a></sc-for>
         </nav>
         <div style="display: flex; flex-direction: column; gap: 8px">
-          <span class="cap" style="color: #6B6B6B; margin-bottom: 8px">Connect</span>
+          <span class="cap" style="color: #6B6B6B; margin-bottom: 8px">{{ ui.footerConnect }}</span>
           <sc-for list="{{ socials }}" as="s" hint-placeholder-count="4"><a href="{{ s.href }}" target="{{ s.target }}" rel="noopener" style="font-size: 20px; font-weight: 500"><span class="roll"><sc-for list="{{ s.letters }}" as="l"><span class="l" data-ch="{{ l }}">{{ l }}</span></sc-for></span></a></sc-for>
         </div>
       </div>
     </div>
     <div style="max-width: 1360px; margin: 72px auto 0; display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap">
       <a href="{{ mailto }}" class="m-mail" style="font-size: clamp(28px, 3.2vw, 44px); font-weight: 600; letter-spacing: -0.04em; overflow-wrap: anywhere">{{ email }}</a>
-      <span class="cap" style="color: #6B6B6B">© TEHLET. All rights reserved.</span>
+      <span class="cap" style="color: #6B6B6B">{{ f.copyright }}</span>
     </div>
     <div style="overflow: hidden; margin-top: 40px">
       <div data-fx="rise" data-s="70">
-        <div class="serif pt-host m-giant" style="font-size: clamp(90px, 17.5vw, 270px); font-weight: 600; line-height: 0.92; letter-spacing: -0.055em; color: #D6D6D6; text-align: center; white-space: nowrap; padding-bottom: 0.16em"><span data-ptext="1">Tehlet Space</span><canvas data-particles="1" aria-hidden="true"></canvas></div>
+        <div class="serif pt-host m-giant" style="font-size: clamp(90px, 17.5vw, 270px); font-weight: 600; line-height: 0.92; letter-spacing: -0.055em; color: #D6D6D6; text-align: center; white-space: nowrap; padding-bottom: 0.16em"><span data-ptext="1">{{ f.giant }}</span><canvas data-particles="1" aria-hidden="true"></canvas></div>
       </div>
     </div>
   </footer>
@@ -546,9 +587,162 @@ class Component extends DCLogic {
     const L = TS.site.links, mailto = 'mailto:' + TS.site.email;
     const nav = TS.site.nav.map((n) => ({ href: n.href, letters: split(n.label) }));
     // mail links open the mail app in place; web links open a new tab
-    const socials = [['Instagram', L.instagram], ['LinkedIn', L.linkedin], ['E-Mail', mailto], ["Let's talk", L.talk]]
+    const ui = TS.c('ui');
+    const socials = [[ui.labelInstagram, L.instagram], [ui.labelLinkedIn, L.linkedin], [ui.labelEmail, mailto], [ui.labelTalk, L.talk]].filter(([l, h]) => l && h)
       .map(([l, h]) => ({ href: h, target: /^mailto:/.test(h) ? '_self' : '_blank', letters: split(l) }));
-    return { cta: this.props.cta ?? true, nav, socials, talk: L.talk, mailto, email: TS.site.email, startLetters: split('START A PROJECT') };
+    const f = TS.c('footer');
+    return { ui, cta: this.props.cta ?? true, nav, socials, talk: L.talk, mailto, email: TS.site.email, f, ctaImg: TS.img(f.ctaImage), startLetters: split(String(f.ctaButton || 'Start a project').toUpperCase()) };
+  }
+}
+return Component;
+})());
+// ---------- Page layout: sections added in the dashboard ----------
+// TS.layout('home', [...block keys]) → { slots: { intro: [sections placed after the intro] }, show: { intro: true } }
+TS.layout = function (page, keys) {
+  var L = TS.c('layout.' + page), hidden = L.hidden || [], slots = {}, show = {};
+  (keys || []).forEach(function (k) { show[k.split('.').pop()] = hidden.indexOf(k) < 0; });
+  (L.sections || []).forEach(function (s) {
+    if (!s || !s.type) return;
+    var k = String(s.place || '').split('.').pop() || 'end';
+    (slots[k] = slots[k] || []).push(s);
+  });
+  return { slots: slots, show: show };
+};
+
+var SPLIT_H = '<sc-for list="{{ s.titleW }}" as="wd"><span class="wd"><sc-for list="{{ wd.chars }}" as="c"><span class="ch {{ c.d }}">{{ c.c }}</span></sc-for></span><span>{{ wd.sp }}</span></sc-for>';
+var BTN = '<sc-if value="{{ s.hasBtn }}"><a href="{{ s.buttonHref }}" class="btn {{ s.btnCls }}" data-reveal="1" style="align-self: {{ s.btnAlign }}; color: {{ s.btnColor }}">{{ s.buttonLabel }}</a></sc-if>';
+
+DC.define("Sections", `<sc-for list="{{ list }}" as="s" hint-placeholder-count="1">
+  <section id="sec-{{ s.id }}" class="m-sec ts-sec" style="position: relative; background: {{ s.bg }}; color: {{ s.fg }}; padding: {{ s.pad }}; font-family: Helvena, Inter, sans-serif">
+
+    <sc-if value="{{ s.is.text }}">
+      <div style="max-width: 1360px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 48px">
+        <span class="cap" data-reveal="1" style="flex: 1 1 200px; max-width: 280px; color: {{ s.muted }}">{{ s.label }}</span>
+        <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 28px">
+          <sc-if value="{{ s.title }}"><h2 class="split" data-reveal="split" style="margin: 0; font-size: clamp(40px, 5vw, 72px); font-weight: 600; letter-spacing: -0.05em; line-height: 1">${SPLIT_H}</h2></sc-if>
+          <sc-for list="{{ s.paras }}" as="pp"><p data-reveal="1" style="margin: 0; max-width: 760px; font-size: clamp(18px, 1.5vw, 22px); line-height: 1.55; color: {{ s.soft }}">{{ pp }}</p></sc-for>
+          ${BTN}
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ s.is.textImage }}">
+      <div style="max-width: 1360px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 64px; flex-direction: {{ s.dir }}">
+        <div data-reveal="img" style="flex: 1 1 420px; position: relative; overflow: hidden; aspect-ratio: {{ s.ar }}; background: {{ s.ph }}">
+          <sc-if value="{{ s.img.src }}"><img src="{{ s.img.src }}" srcset="{{ s.img.srcset }}" sizes="(max-width: 760px) 100vw, 680px" alt="{{ s.img.alt }}" loading="lazy" data-fx="y" data-s="80" style="position: absolute; inset: -40px 0; width: 100%; height: calc(100% + 80px); object-fit: cover; object-position: {{ s.img.pos }}"></sc-if>
+        </div>
+        <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 24px">
+          <sc-if value="{{ s.label }}"><span class="cap" data-reveal="1" style="color: {{ s.muted }}">{{ s.label }}</span></sc-if>
+          <sc-if value="{{ s.title }}"><h2 class="split" data-reveal="split" style="margin: 0; font-size: clamp(36px, 4vw, 60px); font-weight: 600; letter-spacing: -0.05em; line-height: 1.02">${SPLIT_H}</h2></sc-if>
+          <sc-for list="{{ s.paras }}" as="pp"><p data-reveal="1" style="margin: 0; font-size: 17px; line-height: 1.6; color: {{ s.soft }}">{{ pp }}</p></sc-for>
+          ${BTN}
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ s.is.image }}">
+      <div style="max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px">
+        <div data-reveal="img" class="m-h360" style="position: relative; height: {{ s.h }}; overflow: hidden; background: {{ s.ph }}">
+          <sc-if value="{{ s.img.src }}"><img src="{{ s.img.src }}" srcset="{{ s.img.srcset }}" sizes="100vw" alt="{{ s.img.alt }}" loading="lazy" data-fx="y" data-s="140" style="position: absolute; inset: -70px 0; width: 100%; height: calc(100% + 140px); object-fit: cover; object-position: {{ s.img.pos }}"></sc-if>
+        </div>
+        <sc-if value="{{ s.caption }}"><p class="cap" data-reveal="1" style="margin: 0; color: {{ s.muted }}">{{ s.caption }}</p></sc-if>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ s.is.gallery }}">
+      <div style="max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px">
+        <sc-if value="{{ s.hasHead }}">
+          <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap">
+            <h2 class="split" data-reveal="split" style="margin: 0; font-size: clamp(40px, 5vw, 72px); font-weight: 600; letter-spacing: -0.05em; line-height: 1">${SPLIT_H}</h2>
+            <span class="cap" style="color: {{ s.muted }}">{{ s.label }}</span>
+          </div>
+        </sc-if>
+        <div class="m-1col" style="display: grid; grid-template-columns: repeat({{ s.cols }}, minmax(0, 1fr)); gap: 10px">
+          <sc-for list="{{ s.gal }}" as="g" hint-placeholder-count="3">
+            <div data-reveal="img" class="pair-img" style="position: relative; overflow: hidden; aspect-ratio: {{ g.ar }}; background: {{ s.ph }}"><img class="work-img" src="{{ g.src }}" srcset="{{ g.srcset }}" sizes="(max-width: 760px) 100vw, 50vw" alt="{{ g.alt }}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; object-position: {{ g.pos }}; display: block"></div>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ s.is.quote }}">
+      <figure style="max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 40px; text-align: center">
+        <blockquote class="serif" data-reveal="1" style="margin: 0; font-size: clamp(30px, 4vw, 58px); font-weight: 500; line-height: 1.12; letter-spacing: -0.03em">“{{ s.quote }}”</blockquote>
+        <figcaption data-reveal="1" style="display: flex; align-items: center; gap: 14px; text-align: left">
+          <sc-if value="{{ s.img.src }}"><span style="width: 56px; height: 56px; border-radius: 50%; overflow: hidden; flex: none"><img src="{{ s.img.sm }}" alt="" style="width: 100%; height: 100%; object-fit: cover; object-position: {{ s.img.pos }}"></span></sc-if>
+          <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">{{ s.author }}</span><span style="font-size: 13px; color: {{ s.muted }}">{{ s.role }}</span></span>
+        </figcaption>
+      </figure>
+    </sc-if>
+
+    <sc-if value="{{ s.is.faq }}">
+      <div style="max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 48px">
+        <div style="display: flex; flex-direction: column; gap: 14px">
+          <sc-if value="{{ s.title }}"><h2 class="split" data-reveal="split" style="margin: 0; font-size: clamp(40px, 5vw, 72px); font-weight: 600; letter-spacing: -0.05em; line-height: 1">${SPLIT_H}</h2></sc-if>
+          <sc-if value="{{ s.subtitle }}"><p data-reveal="1" style="margin: 0; font-size: 17px; color: {{ s.muted }}">{{ s.subtitle }}</p></sc-if>
+        </div>
+        <div style="max-width: 900px">
+          <sc-for list="{{ s.faqs }}" as="f" hint-placeholder-count="3">
+            <div class="{{ s.lineCls }} {{ f.cls }}">
+              <button onClick="{{ f.toggle }}" aria-expanded="{{ f.open }}" style="width: 100%; min-height: 68px; padding: 18px 0; display: flex; justify-content: space-between; align-items: center; gap: 24px; text-align: left">
+                <span style="font-size: 20px; font-weight: 600; letter-spacing: -0.03em">{{ f.q }}</span>
+                <svg class="plus" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M12 4v16M4 12h16"></path></svg>
+              </button>
+              <div class="reveal-body"><div><p style="margin: 0 0 24px; max-width: 640px; font-size: 16px; line-height: 1.6; color: {{ s.soft }}">{{ f.a }}</p></div></div>
+            </div>
+          </sc-for>
+          <div class="{{ s.lineCls }}"></div>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ s.is.cta }}">
+      <div style="max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 28px; text-align: center">
+        <sc-if value="{{ s.label }}"><span class="cap" data-reveal="1" style="color: {{ s.muted }}">{{ s.label }}</span></sc-if>
+        <h2 class="serif split" data-reveal="split" style="margin: 0; font-size: clamp(48px, 7vw, 112px); font-weight: 500; line-height: 0.98; letter-spacing: -0.045em">${SPLIT_H}</h2>
+        <sc-if value="{{ s.text }}"><p data-reveal="1" style="margin: 0; max-width: 560px; font-size: 18px; line-height: 1.5; color: {{ s.soft }}">{{ s.text }}</p></sc-if>
+        ${BTN}
+      </div>
+    </sc-if>
+
+  </section>
+</sc-for>`, (function () {
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { open: {} }; }
+  renderVals() {
+    const THEMES = {
+      dark: { bg: '#0A0A0A', fg: '#FFFFFF', muted: '#A3A3A3', soft: 'rgba(255,255,255,0.8)', ph: '#161616', lineCls: 'row-line', btnCls: '', btnColor: '#FFFFFF' },
+      light: { bg: '#FFFFFF', fg: '#0A0A0A', muted: '#6B6B6B', soft: '#3A3A3A', ph: '#EEEEEC', lineCls: 'faq-line', btnCls: 'dark', btnColor: '#FFFFFF' },
+      soft: { bg: '#F2F2F0', fg: '#0A0A0A', muted: '#6B6B6B', soft: '#3A3A3A', ph: '#E4E4E1', lineCls: 'faq-line', btnCls: 'dark', btnColor: '#FFFFFF' }
+    };
+    const AR = { landscape: '3 / 2', portrait: '4 / 5', square: '1 / 1' };
+    const open = this.state.open;
+    const list = (this.props.items || []).filter((s) => s && s.type).map((s, n) => {
+      const t = THEMES[s.theme] || THEMES.dark;
+      const paras = (Array.isArray(s.paragraphs) ? s.paragraphs : []).filter(Boolean);
+      const img = TS.img(s.image);
+      const id = s.id || ('s' + n);
+      const v = Object.assign({}, t, s, {
+        id, paras, img, is: { [s.type]: true },
+        titleW: TS.splitW(s.title || ''),
+        pad: s.type === 'image' ? '40px 40px 120px' : s.type === 'cta' || s.type === 'quote' ? '160px 40px' : '140px 40px',
+        hasBtn: !!(s.buttonLabel && s.buttonHref),
+        btnAlign: s.type === 'cta' ? 'center' : 'flex-start',
+        btnColor: t.btnCls ? t.btnColor : t.fg,
+        dir: s.side === 'right' ? 'row-reverse' : 'row',
+        ar: AR[(s.image && s.image.ratio) || 'landscape'],
+        h: s.height === 'medium' ? '520px' : '680px',
+        cols: String(Math.max(1, Math.min(3, +s.columns || 2))),
+        hasHead: !!(s.title || s.label),
+        gal: (s.images || []).filter((x) => x && x.src).map((x) => Object.assign(TS.img(x), { ar: AR[x.ratio] || '3 / 2' })),
+        faqs: (s.items || []).filter((f) => f && f.q).map((f, i) => {
+          const key = id + ':' + i, isOpen = open[key] != null ? open[key] : i === 0;
+          return { q: f.q, a: f.a, open: isOpen, cls: isOpen ? 'open' : '', toggle: () => this.setState((st) => ({ open: Object.assign({}, st.open, { [key]: !isOpen }) })) };
+        })
+      });
+      return v;
+    });
+    return { list };
   }
 }
 return Component;
@@ -556,11 +750,11 @@ return Component;
 DC.define("ProjectList", `<div style="background: #0A0A0A; color: #fff; font-family: Helvena, Inter, sans-serif">
   <sc-for list="{{ works }}" as="p" hint-placeholder-count="5">
     <a href="{{ p.href }}" aria-label="{{ p.label }}" data-cursor="1" class="work m-work" style="position: relative; display: block; height: 820px; overflow: hidden; background: #111">
-      <img src="{{ p.img }}" alt="" aria-hidden="true" data-fx="scale" data-s="160" style="position: absolute; inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); object-fit: cover; filter: blur(36px) brightness(0.5) saturate(1.15)">
+      <img src="{{ p.sm }}" alt="" aria-hidden="true" loading="lazy" data-fx="scale" data-s="160" style="position: absolute; inset: -60px; width: calc(100% + 120px); height: calc(100% + 120px); object-fit: cover; object-position: {{ p.pos }}; filter: blur(36px) brightness(0.5) saturate(1.15)">
       <div aria-hidden="true" data-fx="x" data-s="560" class="m-big" style="position: absolute; left: -12%; right: -12%; top: 50%; margin-top: -125px; text-align: center; white-space: nowrap; font-family: Baskervville, Georgia, serif; font-size: 250px; line-height: 1; font-weight: 500; letter-spacing: -0.05em; color: rgba(255,255,255,0.22)">{{ p.big }}</div>
       <div class="m-work-in" style="position: relative; height: 100%; display: flex; align-items: center; justify-content: center; padding: 64px 24px">
         <div data-reveal="1" class="work-card" style="display: flex; flex-direction: column; gap: 16px">
-          <div class="work-box" style="overflow: hidden; background: #222"><img class="work-img" src="{{ p.img }}" alt="{{ p.alt }}" style="width: 100%; height: 100%; object-fit: cover; display: block"></div>
+          <div class="work-box" style="overflow: hidden; background: #222"><img class="work-img" src="{{ p.img }}" srcset="{{ p.srcset }}" sizes="(max-width: 760px) 100vw, 1000px" alt="{{ p.alt }}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; object-position: {{ p.pos }}; display: block"></div>
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 24px">
             <div style="display: flex; flex-direction: column; gap: 6px">
               <span style="font-size: 21px; font-weight: 600; letter-spacing: -0.03em">{{ p.name }}</span>
@@ -591,18 +785,18 @@ DC.define("ProjectPage", `<div style="font-family: Helvena, Inter, sans-serif">
   <section class="m-sec-top" style="background: #fff; color: #0A0A0A; padding: 210px 40px 120px">
     <div style="max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 56px">
       <div style="display: flex; flex-direction: column; gap: 22px">
-        <a href="/work" class="cap" style="display: inline-flex; align-items: center; gap: 8px; min-height: 32px; color: #6B6B6B"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>All work</a>
+        <a href="/work" class="cap" style="display: inline-flex; align-items: center; gap: 8px; min-height: 32px; color: #6B6B6B"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg>{{ L.backLabel }}</a>
         <h1 class="serif split" data-reveal="split" style="margin: 0; font-size: clamp(64px, 9vw, 136px); font-weight: 600; line-height: 0.95; letter-spacing: -0.04em"><sc-for list="{{ title }}" as="wd"><span class="wd"><sc-for list="{{ wd.chars }}" as="c"><span class="ch {{ c.d }}">{{ c.c }}</span></sc-for></span><span>{{ wd.sp }}</span></sc-for></h1>
         <p data-reveal="1" style="margin: 0; max-width: 620px; font-size: 19px; line-height: 1.5; color: #4A4A4A">{{ p.short }}</p>
       </div>
 
       <div data-reveal="img" class="m-h420" style="position: relative; height: 780px; overflow: hidden; background: #EEE">
-        <img src="{{ p.cover }}" alt="{{ p.coverAlt }}" data-fx="y" data-s="160" style="position: absolute; inset: -80px 0; width: 100%; height: calc(100% + 160px); object-fit: cover; object-position: {{ p.coverPos }}">
+        <img src="{{ p.cover }}" srcset="{{ p.coverSrcset }}" sizes="100vw" alt="{{ p.coverAlt }}" data-fx="y" data-s="160" style="position: absolute; inset: -80px 0; width: 100%; height: calc(100% + 160px); object-fit: cover; object-position: {{ p.coverPos }}">
       </div>
 
       <div style="display: flex; flex-wrap: wrap; gap: 48px; justify-content: space-between">
         <div data-reveal="1" style="flex: 1 1 220px; max-width: 320px; display: flex; flex-direction: column; gap: 10px">
-          <span class="serif" style="font-size: 26px; font-weight: 500">Project overview</span>
+          <span class="serif" style="font-size: 26px; font-weight: 500">{{ L.overviewLabel }}</span>
           <span class="cap" style="color: #6B6B6B">{{ p.type }}</span>
         </div>
         <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 40px">
@@ -614,8 +808,8 @@ DC.define("ProjectPage", `<div style="font-family: Helvena, Inter, sans-serif">
             <div class="faq-line"></div>
           </div>
           <div data-reveal="1" style="display: flex; gap: 12px; flex-wrap: wrap">
-            <a href="{{ talk }}" target="_blank" rel="noopener" class="btn dark">Start a similar project</a>
-            <a href="/work" class="btn" style="color: #0A0A0A">Back to all work</a>
+            <a href="{{ talk }}" target="_blank" rel="noopener" class="btn dark">{{ L.ctaPrimary }}</a>
+            <a href="/work" class="btn" style="color: #0A0A0A">{{ L.ctaSecondary }}</a>
           </div>
         </div>
       </div>
@@ -624,13 +818,13 @@ DC.define("ProjectPage", `<div style="font-family: Helvena, Inter, sans-serif">
         <sc-for list="{{ rows }}" as="r" hint-placeholder-count="4">
           <sc-if value="{{ r.full }}" hint-placeholder-val="{{ true }}">
             <div data-reveal="img" style="position: relative; overflow: hidden; background: #EEE; aspect-ratio: {{ r.ar }}">
-              <img src="{{ r.a.src }}" alt="{{ r.a.alt }}" data-fx="y" data-s="90" style="position: absolute; inset: -45px 0; width: 100%; height: calc(100% + 90px); object-fit: cover">
+              <img src="{{ r.a.src }}" srcset="{{ r.a.srcset }}" sizes="100vw" alt="{{ r.a.alt }}" loading="lazy" data-fx="y" data-s="90" style="position: absolute; inset: -45px 0; width: 100%; height: calc(100% + 90px); object-fit: cover; object-position: {{ r.a.pos }}">
             </div>
           </sc-if>
           <sc-if value="{{ r.pair }}" hint-placeholder-val="{{ false }}">
             <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
-              <div data-reveal="img" style="overflow: hidden; background: #EEE; aspect-ratio: {{ r.ar }}"><img class="work-img" src="{{ r.a.src }}" alt="{{ r.a.alt }}" style="width: 100%; height: 100%; object-fit: cover; display: block"></div>
-              <div data-reveal="img" style="overflow: hidden; background: #EEE; aspect-ratio: {{ r.ar }}"><img class="work-img" src="{{ r.b.src }}" alt="{{ r.b.alt }}" style="width: 100%; height: 100%; object-fit: cover; display: block"></div>
+              <div data-reveal="img" style="overflow: hidden; background: #EEE; aspect-ratio: {{ r.ar }}"><img class="work-img" src="{{ r.a.src }}" srcset="{{ r.a.srcset }}" sizes="50vw" alt="{{ r.a.alt }}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; object-position: {{ r.a.pos }}; display: block"></div>
+              <div data-reveal="img" style="overflow: hidden; background: #EEE; aspect-ratio: {{ r.ar }}"><img class="work-img" src="{{ r.b.src }}" srcset="{{ r.b.srcset }}" sizes="50vw" alt="{{ r.b.alt }}" loading="lazy" style="width: 100%; height: 100%; object-fit: cover; object-position: {{ r.b.pos }}; display: block"></div>
             </div>
           </sc-if>
         </sc-for>
@@ -641,7 +835,7 @@ DC.define("ProjectPage", `<div style="font-family: Helvena, Inter, sans-serif">
   <section class="m-sec" style="background: #F2F2F0; color: #0A0A0A; padding: 140px 40px 120px">
     <div style="max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; align-items: center; text-align: center">
       <h2 class="split" data-reveal="split" style="margin: 0; font-size: clamp(44px, 5vw, 72px); font-weight: 600; letter-spacing: -0.05em; line-height: 1"><sc-for list="{{ nextTitle }}" as="wd"><span class="wd"><sc-for list="{{ wd.chars }}" as="c"><span class="ch {{ c.d }}">{{ c.c }}</span></sc-for></span><span>{{ wd.sp }}</span></sc-for></h2>
-      <p data-reveal="1" style="margin: 0; max-width: 460px; font-size: 17px; line-height: 1.5; color: #5E5E5E">Keep exploring: another project from the studio, built on the same foundation.</p>
+      <p data-reveal="1" style="margin: 0; max-width: 460px; font-size: 17px; line-height: 1.5; color: #5E5E5E">{{ L.nextText }}</p>
     </div>
   </section>
   <dc-import name="ProjectList" only="{{ next }}" hint-size="100%,820px"></dc-import>
@@ -650,7 +844,8 @@ class Component extends DCLogic {
   renderVals() {
     // the project's content comes from the server (src/data/projects.js), sent with the page
     const p = TS.page.project && (!this.props.slug || TS.page.project.slug === this.props.slug) ? TS.page.project : null;
-    if (!p) return { p: { overview: [] }, rows: [], next: '', title: [], nextTitle: [], meta: [], talk: TS.site.links.talk };
+    const L = TS.c('project.page');
+    if (!p) return { p: { overview: [] }, L, rows: [], next: '', title: [], nextTitle: [], meta: [], talk: TS.site.links.talk };
     const imgs = p.images;
     const rows = [];
     let i = 0, m = 0;
@@ -667,9 +862,9 @@ class Component extends DCLogic {
     }
     const splitW = (t) => { let k = 0; return t.split(' ').map((w, wi, arr) => ({ chars: w.split('').map((ch) => ({ c: ch, d: 'd' + Math.min(60, ++k) })), sp: wi < arr.length - 1 ? ' ' : '' })); };
     return {
-      p, rows, next: p.next, talk: TS.site.links.talk,
-      title: splitW(p.name), nextTitle: splitW('Next Project.'),
-      meta: [{ k: 'Role', v: p.role }, { k: 'Client', v: p.client }, { k: 'Project type', v: p.type }]
+      p, L, rows, next: p.next, talk: TS.site.links.talk,
+      title: splitW(p.name), nextTitle: splitW(L.nextTitle || 'Next Project.'),
+      meta: [{ k: L.roleLabel || 'Role', v: p.role }, { k: L.clientLabel || 'Client', v: p.client }, { k: L.typeLabel || 'Project type', v: p.type }].filter((m) => m.v)
     };
   }
 }

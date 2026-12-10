@@ -12,8 +12,8 @@ process.env.NODE_ENV = process.env.NODE_ENV || 'production';
 const fs = require('fs');
 const path = require('path');
 const config = require('../src/config');
-const { projects } = require('../src/data/projects');
-const { pages, renderPage, renderProject } = require('../src/lib/render');
+const { getContent } = require('../src/lib/content');
+const { pages, renderPage, renderProject, renderCustom } = require('../src/lib/render');
 
 const out = path.join(config.root, 'dist');
 fs.rmSync(out, { recursive: true, force: true });
@@ -26,13 +26,19 @@ const write = (rel, content) => {
   console.log('  ' + rel);
 };
 
+(async () => {
+// Content comes from Supabase when SUPABASE_URL / SUPABASE_ANON_KEY are set (otherwise the defaults).
+const content = await getContent();
+const projects = content.projects;
+console.log('Content: ' + content.source);
 console.log('Writing pages:');
-write('index.html', renderPage({ page: pages.home }));
-write('about/index.html', renderPage({ page: pages.about }));
-write('work/index.html', renderPage({ page: pages.work }));
-write('contact/index.html', renderPage({ page: pages.contact }));
-for (const p of projects) write(`work/${p.slug}/index.html`, renderProject(p.slug));
-write('404.html', renderPage({ page: pages.notFound, canonicalPath: null }));
+write('index.html', renderPage(content, { page: pages.home }));
+write('about/index.html', renderPage(content, { page: pages.about }));
+write('work/index.html', renderPage(content, { page: pages.work }));
+write('contact/index.html', renderPage(content, { page: pages.contact }));
+for (const p of projects) write(`work/${p.slug}/index.html`, renderProject(content, p.slug));
+for (const p of content.pages) write(`${p.slug}/index.html`, renderCustom(content, p.slug));
+write('404.html', renderPage(content, { page: pages.notFound, canonicalPath: null }));
 
 // Old addresses -> new ones (Netlify and Cloudflare Pages read this file)
 const redirects = [
@@ -42,7 +48,7 @@ const redirects = [
 write('_redirects', redirects.join('\n') + '\n');
 
 if (config.siteUrl) {
-  const urls = ['/', '/about', '/work', '/contact', ...projects.map((p) => p.href)];
+  const urls = ['/', '/about', '/work', '/contact', ...content.pages.map((p) => '/' + p.slug), ...projects.map((p) => p.href)];
   write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${config.siteUrl}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
   write('robots.txt', `User-agent: *\nAllow: /\n\nSitemap: ${config.siteUrl}/sitemap.xml\n`);
 } else {
@@ -51,5 +57,6 @@ if (config.siteUrl) {
 }
 
 console.log('Copying public files...');
-fs.cpSync(config.publicDir, out, { recursive: true });
+fs.cpSync(config.publicDir, out, { recursive: true, filter: (src) => !src.includes(path.join('public', 'admin')) });
 console.log(`Done: ${path.relative(process.cwd(), out) || out}`);
+})().catch((err) => { console.error(err); process.exit(1); });

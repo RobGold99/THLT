@@ -8,6 +8,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "build:static": "node scripts/build-static.js",
+    "seed:sql": "node scripts/make-seed.js",
     "test": "node --test"
   },
   "engines": {

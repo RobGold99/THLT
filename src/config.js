@@ -36,6 +36,19 @@ module.exports = {
     alwaysSave: bool(process.env.SAVE_MESSAGES, false),
     rateLimit: { windowMs: int(process.env.CONTACT_WINDOW_MS, 10 * 60 * 1000), max: int(process.env.CONTACT_MAX, 5) }
   },
+  // Supabase (content, images, dashboard logins, contact messages). Without SUPABASE_URL and
+  // SUPABASE_PUBLISHABLE_KEY the site runs on the built-in content in src/data/defaults.js.
+  supabase: {
+    url: (process.env.SUPABASE_URL || '').replace(/\/+$/, ''),
+    // Publishable key (sb_publishable_...), or the legacy "anon" key. Safe to show in the browser.
+    anonKey: process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || '',
+    // Secret key (sb_secret_...), or the legacy "service_role" key. Server only, never sent to the
+    // browser: lets the contact form save messages to the dashboard inbox.
+    serviceKey: process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || '',
+    // How long published content is kept in memory before it is read again (milliseconds).
+    cacheMs: int(process.env.CONTENT_CACHE_MS, 30 * 1000),
+    timeoutMs: int(process.env.SUPABASE_TIMEOUT_MS, 4000)
+  },
   smtp: {
     host: process.env.SMTP_HOST || '',
     port: int(process.env.SMTP_PORT, 587),

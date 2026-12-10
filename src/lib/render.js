@@ -4,8 +4,6 @@ const fs = require('fs');
 const path = require('path');
 const ejs = require('ejs');
 const config = require('../config');
-const site = require('../data/site');
-const { projects, bySlug, categories } = require('../data/projects');
 const { asset } = require('./assets');
 
 const layoutFile = path.join(config.viewsDir, 'layout.ejs');
@@ -13,27 +11,14 @@ let layoutCache = null;
 // Re-read on every request in development so edits show up without a restart.
 const layoutSource = () => (config.isProd && layoutCache) || (layoutCache = fs.readFileSync(layoutFile, 'utf8'));
 
-// Every page of the site. `script` is the page file in public/assets/js/pages/.
+// Every page of the site. `script` is the page file in public/assets/js/pages/, `seo` its key in the SEO settings.
 const pages = {
-  home: { path: '/', script: 'home', title: 'Tehlet Space — Home', stampFont: true, ogImage: '/assets/img/669c484dab0d1060eb82d3afa74d1d83.webp' },
-  about: { path: '/about', script: 'about', title: 'Tehlet Space — About', stampFont: true, ogImage: '/assets/img/8f1b4ba0043556724ebda4cc121285fd.webp' },
-  work: { path: '/work', script: 'work', title: 'Tehlet Space — Work', ogImage: '/assets/img/d73102107143f5ac37b0feaf37d4ca0e.webp' },
-  contact: { path: '/contact', script: 'contact', title: 'Tehlet Space — Contact', ogImage: '/assets/img/1bf77fc262103a09971930cfb5255bc1.webp' },
-  notFound: { path: null, script: 'not-found', title: 'Tehlet Space — Page not found', noindex: true }
+  home: { path: '/', script: 'home', seo: 'home', stampFont: true },
+  about: { path: '/about', script: 'about', seo: 'about', stampFont: true },
+  work: { path: '/work', script: 'work', seo: 'work' },
+  contact: { path: '/contact', script: 'contact', seo: 'contact' },
+  notFound: { path: null, script: 'not-found', title: 'Page not found', noindex: true }
 };
-
-// What the browser gets: the shared data plus anything page-specific.
-function clientData(extra) {
-  return {
-    site: { email: site.email, links: site.links, nav: site.nav, projectTypes: site.projectTypes },
-    projects: projects.map((p) => ({
-      slug: p.slug, name: p.name, type: p.type, cats: p.cats, href: p.href,
-      img: p.cover, alt: p.listAlt, desc: p.short
-    })),
-    categories,
-    page: extra || {}
-  };
-}
 
 // JSON that is safe inside a <script> element.
 const safeJson = (v) => JSON.stringify(v).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
@@ -44,50 +29,70 @@ function baseUrl(req) {
   return `${req.protocol}://${req.get('host')}`;
 }
 
-function renderPage({ page, req, data, title, description, ogImage, canonicalPath, bodyClass }) {
+const absolute = (base, url) => (!url ? '' : /^https?:\/\//.test(url) ? url : base + url);
+
+function renderPage(content, { page, req, data, title, description, ogImage, canonicalPath, bodyClass }) {
   const base = baseUrl(req);
+  const site = content.content.site || {};
+  const seo = (page.seo && (content.content.seo || {})[page.seo]) || {};
   const pathForCanonical = canonicalPath !== undefined ? canonicalPath : page.path;
-  const ogImg = ogImage || page.ogImage;
+  const ogImg = ogImage || (seo.image && seo.image.src) || '';
+  const fullTitle = title || seo.title || (page.title ? `${site.name} — ${page.title}` : site.name);
   return ejs.render(
     layoutSource(),
     {
-      site,
+      site: { name: site.name || 'Tehlet Space', email: site.email || '', themeColor: '#0A0A0A' },
       asset,
-      title: title || page.title,
-      description: description || site.description,
+      title: fullTitle,
+      description: description || seo.description || site.description || '',
       canonical: base && pathForCanonical ? base + pathForCanonical : '',
-      ogImage: ogImg ? (base ? base + ogImg : ogImg) : '',
+      ogImage: absolute(base, ogImg),
       noindex: !!page.noindex,
       stampFont: !!page.stampFont,
       bodyClass: bodyClass || '',
       script: page.script,
-      json: safeJson(clientData(data))
+      json: safeJson({
+        site: content.site,
+        content: content.content,
+        projects: content.projects,
+        services: content.services,
+        categories: content.categories,
+        page: data || {}
+      })
     },
     { filename: layoutFile, cache: config.isProd }
   );
 }
 
-function renderProject(slug, req) {
-  const p = bySlug.get(slug);
+function renderProject(content, slug, req) {
+  const p = content.projectPage(slug);
   if (!p) return null;
-  const next = bySlug.get(p.next);
-  return renderPage({
-    page: { path: p.href, script: 'project' },
+  const site = content.content.site || {};
+  return renderPage(content, {
+    page: { path: '/work/' + p.slug, script: 'project' },
     req,
-    title: `Tehlet Space — ${p.name}`,
-    description: p.short,
+    title: p.seoTitle || `${site.name} — ${p.name}`,
+    description: p.seoDescription || p.short,
     ogImage: p.cover,
     bodyClass: 'theme-light',
-    data: {
-      slug: p.slug,
-      project: {
-        slug: p.slug, name: p.name, short: p.short, role: p.role, client: p.client, type: p.type,
-        portrait: p.portrait, next: p.next, nextName: next ? next.name : '',
-        cover: p.cover, coverPos: p.coverPos, coverAlt: p.coverAlt,
-        overview: p.overview, images: p.images
-      }
-    }
+    data: { slug: p.slug, project: p }
   });
 }
 
-module.exports = { pages, renderPage, renderProject, baseUrl };
+// A page made in the dashboard. `draft` renders an empty one for the dashboard's preview.
+function renderCustom(content, slug, req, draft) {
+  const p = draft ? { slug: '', title: '', subtitle: '', heroImage: null, heroStyle: 'none', footerCta: true, sections: [] } : content.customPage(slug);
+  if (!p) return null;
+  const site = content.content.site || {};
+  return renderPage(content, {
+    page: { path: draft ? null : '/' + p.slug, script: 'page', noindex: !!draft },
+    req,
+    title: p.seoTitle || `${site.name} — ${p.title}`,
+    description: p.seoDescription || p.subtitle,
+    ogImage: p.heroImage && p.heroImage.src,
+    canonicalPath: draft ? null : undefined,
+    data: { slug: p.slug, custom: p }
+  });
+}
+
+module.exports = { pages, renderPage, renderProject, renderCustom, baseUrl };

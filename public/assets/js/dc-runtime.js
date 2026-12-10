@@ -23,7 +23,8 @@
 
   // Event holes (onClick="{{ fn }}") are renamed before parsing so the browser never sees an inline
   // handler attribute (they are attached with addEventListener instead; keeps a strict CSP happy).
-  var EVT_ATTR = /(\s)on([A-Za-z]+)=(["'])\{\{/g;
+  // (event names are written onClick, onSubmit...: an upper-case letter follows "on", so props such as only="" are left alone)
+  var EVT_ATTR = /(\s)on([A-Z][A-Za-z]*)=(["'])\{\{/g;
   function define(name, html, cls) {
     var t = document.createElement('template');
     t.innerHTML = html.replace(EVT_ATTR, '$1dc-on$2=$3{{');
@@ -217,5 +218,5 @@
     lifecycle(born);
   }
 
-  window.DC = { define: define, mount: mount };
+  window.DC = { define: define, mount: mount, refresh: schedule };
 })();

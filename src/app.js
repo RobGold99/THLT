@@ -6,12 +6,19 @@ const helmet = require('helmet');
 const config = require('./config');
 const pagesRouter = require('./routes/pages');
 const apiRouter = require('./routes/api');
+const adminRouter = require('./routes/admin');
 const { pages, renderPage } = require('./lib/render');
+const { getContent } = require('./lib/content');
 
 function createApp() {
   const app = express();
   app.disable('x-powered-by');
   if (config.trustProxy) app.set('trust proxy', 1);
+
+  // Images uploaded from the dashboard are served by Supabase Storage; the dashboard also talks to Supabase.
+  const sbOrigin = config.supabase.url ? new URL(config.supabase.url).origin : null;
+  const sbWs = sbOrigin ? sbOrigin.replace(/^http/, 'ws') : null;
+  const extra = (...v) => v.filter(Boolean);
 
   app.use(helmet({
     contentSecurityPolicy: {
@@ -22,8 +29,9 @@ function createApp() {
         // the site sets inline styles from its components and motion code
         'style-src': ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
         'font-src': ["'self'", 'https://fonts.gstatic.com', 'data:'],
-        'img-src': ["'self'", 'data:', 'blob:'],
-        'connect-src': ["'self'"],
+        'img-src': ["'self'", 'data:', 'blob:', ...extra(sbOrigin)],
+        'connect-src': ["'self'", ...extra(sbOrigin, sbWs)],
+        'frame-src': ["'self'"],
         'form-action': ["'self'", 'mailto:'],
         'frame-ancestors': ["'self'"],
         'object-src': ["'none'"],
@@ -50,13 +58,16 @@ function createApp() {
     }
   }));
 
+  app.use(adminRouter);
   app.use('/api', express.json({ limit: '32kb' }), express.urlencoded({ extended: false, limit: '32kb' }), apiRouter);
   app.use(pagesRouter);
 
   // 404
-  app.use((req, res) => {
+  app.use((req, res, next) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return res.status(404).type('text/plain').send('Not found');
-    res.status(404).type('html').send(renderPage({ page: pages.notFound, req, canonicalPath: null }));
+    getContent().then((content) => {
+      res.status(404).type('html').send(renderPage(content, { page: pages.notFound, req, canonicalPath: null }));
+    }, next);
   });
 
   // Errors

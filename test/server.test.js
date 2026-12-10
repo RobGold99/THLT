@@ -12,9 +12,16 @@ process.env.CONTACT_STORE = path.join(tmp, 'messages.ndjson');
 process.env.CONTACT_MAX = '4';
 process.env.SMTP_HOST = '';
 process.env.SITE_URL = 'https://example.test';
+// these tests cover the built-in content (a local .env with Supabase settings must not change them)
+process.env.SUPABASE_URL = '';
+process.env.SUPABASE_ANON_KEY = '';
+process.env.SUPABASE_PUBLISHABLE_KEY = '';
+process.env.SUPABASE_SERVICE_ROLE_KEY = '';
+process.env.SUPABASE_SECRET_KEY = '';
 
 const { createApp } = require('../src/app');
-const { projects } = require('../src/data/projects');
+const defaults = require('../src/data/defaults');
+const projects = defaults.projects.map((p) => ({ ...p, href: '/work/' + p.slug }));
 
 let server, base;
 before(async () => {
@@ -146,4 +153,16 @@ test('contact: too many messages from one address are limited', async () => {
   let last;
   for (let i = 0; i < 6; i++) last = await post(good, { 'X-Test': String(i) });
   assert.equal(last.status, 429);
+});
+
+test('without Supabase the site runs on the built-in content', async () => {
+  const h = await (await get('/healthz')).json();
+  assert.equal(h.content, 'defaults');
+  const html = await (await get('/')).text();
+  assert.ok(html.includes('"title":"Tehlet Space"'));
+});
+
+test('the next-project list on a project page shows only one project', async () => {
+  const js = await (await get('/assets/js/dc-runtime.js')).text();
+  assert.ok(js.includes('on([A-Z][A-Za-z]*)'), 'only=… is not mistaken for an event handler');
 });
